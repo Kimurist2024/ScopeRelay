@@ -5,7 +5,7 @@ import { GitHubError, searchGitHub } from '../server/github.ts'
 function issue(number: number) {
   return {
     number,
-    title: 'CSV を出力',
+    title: 'CSV export',
     html_url: `https://github.com/Team/app/issues/${number}`,
     state: 'open',
   }
@@ -19,11 +19,11 @@ const pr = {
 
 test('uses one anonymous, scoped GitHub request and maps issues and PRs', async () => {
   let calls = 0
-  const hits = await searchGitHub('team/app', 'ＣＳＶ 出力', async (url, init) => {
+  const hits = await searchGitHub('team/app', 'ＣＳＶ export', async (url, init) => {
     calls++
     assert.ok(url instanceof URL)
     assert.equal(url.origin + url.pathname, 'https://api.github.com/search/issues')
-    assert.equal(url.searchParams.get('q'), 'repo:team/app in:title,body "CSV 出力"')
+    assert.equal(url.searchParams.get('q'), 'repo:team/app in:title,body "CSV export"')
     assert.equal(url.searchParams.get('per_page'), '6')
     assert.equal(new Headers(init?.headers).has('Authorization'), false)
     assert.equal(init?.redirect, 'error')
@@ -33,14 +33,14 @@ test('uses one anonymous, scoped GitHub request and maps issues and PRs', async 
   assert.equal(calls, 1)
   assert.deepEqual(hits, [
     {
-      title: 'CSV を出力',
+      title: 'CSV export',
       number: 1,
       state: 'open',
       kind: 'issue',
       url: 'https://github.com/team/app/issues/1',
     },
     {
-      title: 'CSV を出力',
+      title: 'CSV export',
       number: 2,
       state: 'closed',
       kind: 'pr',

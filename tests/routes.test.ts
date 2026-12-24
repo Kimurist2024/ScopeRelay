@@ -1,101 +1,126 @@
 import assert from 'node:assert/strict'
-import { once } from 'node:events'
-import { createServer } from 'node:http'
 import { test, type TestContext } from 'node:test'
 import { handleApi } from '../server/routes.ts'
 import { Store } from '../server/store.ts'
 import type { RequestInput } from '../shared/model.ts'
+import { serve } from './http-server.ts'
 
 const input: RequestInput = {
-  title: 'CSV出力は可能ですか？',
-  company: 'サンプル社',
-  requester: '田中',
-  assignee: '山田',
+  title: 'Can we export reports to CSV?',
+  company: 'Example Co.',
+  requester: 'Jamie',
+  assignee: 'Kris',
   due: '2028-03-30',
   amount: null,
-  notes: '月次の集計に使います。',
+  notes: 'The customer needs monthly reports.',
   tags: ['CSV'],
   repository: '',
 }
 
 async function startApi(t: TestContext) {
   const store = new Store(':memory:')
-  const server = createServer((req, res) => handleApi(req, res, store, ''))
-  t.after(async () => {
-    await server[Symbol.asyncDispose]()
-    store.close()
-  })
-  server.listen(0, '127.0.0.1')
-  await once(server, 'listening')
-  const address = server.address()
-  assert.ok(address && typeof address !== 'string')
-  const base = `http://127.0.0.1:${address.port}/api`
-  const request = globalThis.fetch
-  return async (
+  t.after(() => store.close())
+  const request = await serve(t, (req, res) => handleApi(req, res, store, ''))
+  async function api(
     method: string,
     path: string,
     status: number,
     data?: unknown,
     mime = 'application/json; charset=utf-8',
-  ) => {
+  ) {
     const body = typeof data === 'string' ? data : JSON.stringify(data)
-    const response = await request(base + path, {
+    const response = await request('/api' + path, {
       method,
       body,
       headers: body === undefined ? {} : { 'Content-Type': mime },
     })
     assert.equal(response.status, status, `${method} ${path}`)
     assert.equal(response.headers.get('cache-control'), 'no-store')
-    assert.match(response.headers.get('content-type') ?? '', /^application\/json/)
+    const type = status >= 400 ? 'application/problem+json' : 'application/json'
+    assert.equal(response.headers.get('content-type'), type + '; charset=utf-8')
     const result = await response.json()
-    if (status >= 400) assert.match(result.error, /\S/)
+    if (status === 201) assert.equal(response.headers.get('location'), '/api/tickets/' + result.id)
+    if (status >= 400) {
+      assert.equal(result.status, status)
+      assert.match(result.title, /\S/)
+      assert.match(result.detail, /\S/)
+      assert.equal(result.error, result.detail)
+    }
     return result
   }
+  return { api, request, store }
 }
 
-test('the HTTP API records a decision and rejects stale updates', async (t) => {
-  const api = await startApi(t)
+test('a new resource has a location, preserves decisions and rejects stale updates', async (t) => {
+  const { api } = await startApi(t)
   const ticket = await api('POST', '/tickets', 201, input)
   assert.equal(ticket.status, 'pending')
   const path = `/tickets/${ticket.id}`
+  assert.deepEqual(await api('GET', path, 200), ticket)
   const review = await api('PATCH', path, 200, { type: 'review', version: ticket.version })
   assert.equal(review.status, 'reviewing')
-  await api('PATCH', path, 409, { type: 'ask', comment: '件数は？', version: ticket.version })
+  await api('PATCH', path, 409, { type: 'ask', comment: 'How often?', version: ticket.version })
   const decision = {
     verdict: 'approved',
-    reasoning: '標準機能',
-    reply: 'CSV出力が可能です。',
+    reasoning: 'Available on all plans.',
+    reply: 'You can download monthly CSV reports.',
     evidence: '',
   }
   const done = await api('PATCH', path, 200, { type: 'decide', decision, version: review.version })
   assert.deepEqual(done.decision, decision)
+  await api('GET', '/tickets/999', 404)
   await api('PATCH', '/tickets/999', 404, { type: 'review', version: 1 })
   await api('DELETE', '/samples', 200, {})
+  await api('DELETE', '/samples', 200)
   assert.deepEqual(await api('GET', '/tickets', 200), { tickets: [done], ai: false })
 })
 
+test('method and path checks run before parsing a request body', async (t) => {
+  const { api, request } = await startApi(t)
+  await api('POST', '/missing', 404, '{')
+  await api('DELETE', '/draft', 405)
+  const response = await request('/api/tickets', { method: 'PUT' })
+  assert.equal(response.status, 405)
+  assert.equal(response.headers.get('allow'), 'GET, POST, HEAD')
+  const head = await request('/api/tickets?refresh=1', { method: 'HEAD' })
+  assert.equal(head.status, 200)
+  assert.equal(await head.text(), '')
+  assert.equal(
+    Number(head.headers.get('content-length')),
+    Buffer.byteLength(JSON.stringify({ tickets: [], ai: false })),
+  )
+})
+
 test('JSON validation enforces the body limit in bytes', async (t) => {
-  const api = await startApi(t)
+  const { api } = await startApi(t)
   await api('POST', '/tickets', 415, input, 'text/plain')
   await api('POST', '/tickets', 400, '{')
   await api('POST', '/tickets', 400, [])
-  const json = JSON.stringify(input)
+  const json = JSON.stringify({ ...input, notes: 'Budget in ¥' })
   const maxBody = json + ' '.repeat(96 * 1024 - Buffer.byteLength(json))
   await api('POST', '/tickets', 413, maxBody + ' ')
   await api('POST', '/tickets', 201, maxBody)
   assert.equal((await api('GET', '/tickets', 200)).tickets.length, 1)
 })
 
-test('disabled AI returns a clear error without contacting a service', async (t) => {
-  const api = await startApi(t)
+test('disabled drafting never contacts a service', async (t) => {
+  const { api } = await startApi(t)
   const outbound = t.mock.method(globalThis, 'fetch', () => {
     throw new Error('Unexpected outbound request')
   })
   const disabled = await api('POST', '/draft', 503, {
     title: input.title,
     verdict: 'approved',
-    reasoning: '標準機能',
+    reasoning: 'Available on all plans.',
   })
-  assert.match(disabled.error, /無効/)
+  assert.match(disabled.error, /disabled/)
   assert.equal(outbound.mock.callCount(), 0)
+})
+
+test('unexpected failures do not expose exception messages', async (t) => {
+  const { api, store } = await startApi(t)
+  t.mock.method(store, 'list', () => {
+    throw new Error('private details')
+  })
+  assert.doesNotMatch(JSON.stringify(await api('GET', '/tickets', 500)), /private details/)
 })

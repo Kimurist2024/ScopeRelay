@@ -1,8 +1,10 @@
-import { mkdirSync, readFileSync, existsSync } from 'node:fs'
+import { mkdirSync, existsSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { handleApi, sendJson } from './routes.ts'
+import { handleApi } from './routes.ts'
+import { problem } from './http.ts'
+import { serveAsset } from './assets.ts'
 import { Store } from './store.ts'
 import { sampleTickets } from './samples.ts'
 
@@ -19,13 +21,17 @@ const store = new Store(
   resolve(directory, 'relay.sqlite'),
   process.env.SEED_DEMO === '0' ? [] : sampleTickets(),
 )
-const mime = new Map([
-  ['html', 'text/html'],
-  ['js', 'text/javascript'],
-  ['css', 'text/css'],
-  ['svg', 'image/svg+xml'],
-  ['woff2', 'font/woff2'],
+
+// Limit Vite's file serving to the client, shared code and development dependencies.
+const devFiles = new Set([
+  '/',
+  '/index.html',
+  '/mark.svg',
+  '/inter-license.txt',
+  '/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
+  '/@react-refresh',
 ])
+const devAssets = /^\/(?:src|shared|node_modules\/(?:\.vite|vite\/dist\/client)|@vite|@id)\//
 
 const server = createServer(async (req, res) => {
   const path = req.url?.split('?')[0] || '/'
@@ -38,58 +44,34 @@ const server = createServer(async (req, res) => {
     (req.headers.origin && req.headers.origin !== 'http://' + authority) ||
     (req.headers['sec-fetch-site'] === 'cross-site' && req.headers['sec-fetch-mode'] !== 'navigate')
   ) {
-    sendJson(res, 403, { error: 'ローカルからのみアクセスできます。' })
+    problem(res, 403, 'Open ScopeRelay from this computer using its local address.')
     return
   }
-  if (path.startsWith('/api/')) {
-    await handleApi(req, res, store, process.env.OLLAMA_MODEL || '')
+  if (path === '/api' || path.startsWith('/api/')) {
+    await handleApi(req, res, store, process.env.OLLAMA_MODEL?.trim() || '')
     return
   }
-  // Never serve a user-defined database or the project tree in production.
-  if (vite) {
-    if (
-      path !== '/' &&
-      !/^\/(?:src\/|shared\/|node_modules\/\.vite\/|node_modules\/vite\/dist\/client\/|@vite\/|@react-refresh|@id\/|mark\.svg|index\.html)/.test(
-        path,
-      )
-    ) {
-      res.writeHead(404).end()
-      return
-    }
-    vite.middlewares(req, res)
-    return
+  if (vite && !devFiles.has(path) && !devAssets.test(path)) {
+    return problem(res, 404, 'File not found.')
   }
-  res.setHeader(
-    'Content-Security-Policy',
-    "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'",
-  )
-  const target = path === '/' ? '/index.html' : path
-  const type = mime.get(target.split('.').at(-1)!)
-  if (type && /^\/(assets\/[\w.-]+|index\.html|mark\.svg)$/.test(target)) {
-    try {
-      const body = readFileSync(resolve(root, 'dist' + target))
-      res.writeHead(200, { 'Content-Type': type }).end(body)
-      return
-    } catch {
-      /* Missing asset after a rebuild. */
-    }
-  }
-  res.writeHead(404).end()
+  if (vite) return vite.middlewares(req, res)
+  await serveAsset(req, res, resolve(root, 'dist'))
 })
 
-const vite = development
-  ? await (
-      await import('vite')
-    ).createServer({
-      root,
-      server: {
-        middlewareMode: true,
-        hmr: { server },
-        fs: { deny: ['.env', '.env.*', '**/.git/**', '**/data/**', '**/*.sqlite*'] },
-      },
-      appType: 'spa',
-    })
-  : null
+async function startVite() {
+  const { createServer: createViteServer } = await import('vite')
+  return createViteServer({
+    root,
+    server: {
+      middlewareMode: true,
+      hmr: { server },
+      fs: { deny: ['.env', '.env.*', '**/.git/**', '**/data/**', '**/*.sqlite*'] },
+    },
+    appType: 'spa',
+  })
+}
+
+const vite = development ? await startVite() : null
 server.listen(port, host, () => console.log(`ScopeRelay → http://127.0.0.1:${port}`))
 for (const signal of ['SIGINT', 'SIGTERM'])
   process.once(signal, () => {
