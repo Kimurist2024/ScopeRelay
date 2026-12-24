@@ -4,8 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        English and Japanese are welcome. Use fictional examples and leave out private data.
-        日本語でもどうぞ。機密情報を含まない架空の事例をお使いください。
+        Use fictional examples and leave out private data.
   - type: textarea
     id: problem
     attributes:

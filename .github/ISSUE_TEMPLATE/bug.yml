@@ -4,8 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        English and Japanese are welcome. Use fictional examples and remove private data from screenshots and logs.
-        日本語でもどうぞ。架空の事例を使い、画像やログから機密情報を取り除いてください。
+        Use fictional examples and remove private data from screenshots and logs.
   - type: textarea
     id: steps
     attributes:

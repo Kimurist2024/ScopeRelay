@@ -1,4 +1,4 @@
-<!-- English or Japanese is welcome. Use fictional examples and remove private data from screenshots and logs. -->
+<!-- Use fictional examples and remove private data from screenshots and logs. -->
 
 ## What changed and why?
 

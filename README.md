@@ -1,14 +1,14 @@
 # ScopeRelay
 
-商談で出た技術的な質問を、営業が顧客に返せる回答まで追跡するローカルアプリです。日本語の商談メモから依頼を作り、前に同じ質問に答えていないか、その場で確認できます。
+Turn a question from a sales call into a technical decision and a reply the customer can use.
 
-[English guide](docs/README.en.md) · [貢献ガイド](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
+ScopeRelay searches past decisions while you type. When a question needs a fresh review, record the engineer, deadline, conditions and evidence in one place. Sales can copy the customer reply without including the internal rationale.
 
-![架空の商談を使った判断ボード。期限順の依頼と、選択した案件の担当者、商談メモ、過去の類似案件が並ぶ](docs/board.png)
+![The ScopeRelay inbox with a SAML request, its owners and two related decisions](docs/board.png)
 
-## まずはサンプルで試す
+## Run locally
 
-Node.js 24.14 以上と npm を使います。API キーは不要です。
+Use Node.js 24.14 or later with npm. The core workflow needs no API keys.
 
 ```sh
 git clone https://github.com/Kimurist2024/ScopeRelay.git
@@ -17,55 +17,61 @@ npm ci
 npm run dev
 ```
 
-[判断ボードを開く](http://127.0.0.1:4173)。初回は架空の案件が10件入っています。
+Open [ScopeRelay on your computer](http://127.0.0.1:4173). For a production build, run `npm run build` and then `npm start`.
 
-1. **前例を見る**　「SAMLによるシングルサインオン対応」を開き、「類似の判断」で Microsoft Entra ID の過去の回答を展開します。
-2. **技術判断を記録する**　「回答を引用して判断」を押し、今回の条件に合わせて編集します。「条件付き」を選び、社内向けに理由と条件を書いて「判断を確定」を押します。
-3. **回答を持ち帰る**　「回答をコピー」で顧客向けの文章だけを取得します。社内用の理由や根拠のリンクは含まれません。顧客への自動送信はありません。
+## Try a decision
 
-条件が変わったときは「再検討」で依頼を開き直せます。前の判断は履歴に残ります。
+1. Open **Northstar Labs** in the inbox. The customer wants to roll out Microsoft Entra ID to 500 people. Does their plan cover it?
+2. Expand **Enable SSO with Microsoft Entra ID** under **Related decisions**. Select **Use reply** to bring the earlier wording into this review.
+3. Choose **Conditional**. Record the plan requirement in **Internal rationale and conditions**. Adapt the reply for Northstar and save the decision.
+4. Use **Copy reply** to copy just the customer-facing text. Nothing is sent automatically.
 
-## 自分の商談を登録する
+When the requirements change, choose **Reopen**. Activity keeps the previous decision. **Insights** shows average elapsed time from creation to the latest decision across completed requests.
 
-「新しい依頼」に次のようなメモを貼り、「メモから補完」を押します。補完は端末内で動くルールベースの処理です。入力済みの項目はそのまま残ります。
+## Start from meeting notes
+
+Press `N`, paste notes like these and select **Fill from notes**. Local rules suggest values for empty fields. Check the values before creating the request.
 
 ```text
-顧客：株式会社ハルカ商事
-要望：売上レポートをCSVで毎月出力したい
-店舗ごとに絞り込めるかも確認したい。
-案件規模：600万円
-回答期限：明日
-依頼者：佐藤 美咲
-技術担当：鈴木 健太
+Customer: Maple Goods
+Request: Export monthly sales reports as CSV
+Store managers need to filter reports by location before downloading.
+Deal value: JPY 6,000,000
+Due: Tomorrow
+Requested by: Alex Morgan
+Engineer: Sam Rivera
 ```
 
-- **営業**　件名やタグ、メモから似た判断が最大3件表示されます。前例だけで解決できない場合は担当者と期限を確認し、「依頼を作成」を押します。
-- **チームへの共有**　「社内で共有」で文章を確認・編集し、社内チャットに貼り付けます。共有文には顧客名や元のメモが含まれる場合があります。
-- **技術担当**　情報が足りなければ「依頼者に確認」で質問を残せます。判断は「対応可」「条件付き」「対応不可」の3種類です。
-- **振り返り**　「回答ライブラリ」で過去の判断を検索できます。「平均判断時間」は判断済み案件の作成から直近の判断までの経過時間の平均です。非表示にしたサンプルは集計から外れます。
+The interface is in English. The parser also understands Japanese notes. Deal values are in whole yen. Foreign currencies require manual review.
 
-## 保存先と利用範囲
+- Search the current view with `/`. Use `J` and `K` to move between requests, and `?` for help.
+- Use **Share** to prepare a team message. Review the customer name, notes and follow-up answers before pasting it into a trusted chat.
+- Choose **Ask a question** when details are missing. Record the response with **Add information**.
+- Use **Decisions** to search past answers. Sample requests and your own requests have separate suggestions.
 
-この版は **1台の端末での利用** を想定しています。サーバーは `127.0.0.1` で待ち受けます。担当者名は記録用です。認証、端末間の同期、外部への通知はありません。別の端末とのやりとりには共有文を使い、返事をボードに記録してください。インターネットには公開しないでください。
+## Data and setup
 
-データは `data/relay.sqlite` に平文で保存されます。バックアップするときはアプリを停止し、保存先のディレクトリをコピーしてください。サンプルは画面右上から非表示または削除できます。編集したサンプルも削除対象です。「新しい依頼」から作成した案件は残ります。
+ScopeRelay runs on one computer at `127.0.0.1`. It has no sign-in, device sync or automatic notifications. Keep the server private. Links work only with the same local database. To work across devices, share the text and record the response locally.
 
-| 設定 | 使い方 |
+The SQLite database at `data/relay.sqlite` is unencrypted. Stop the app before copying the data directory for a backup. Ten fictional examples are included on first launch. Open **Sample data** to hide or delete them. Deleting samples also removes edits to those examples.
+
+| Environment variable | Purpose |
 | --- | --- |
-| `PORT` | 待ち受けポートを指定します。既定値は `4173` です。 |
-| `DATA_DIR` | SQLite の保存先を変更します。既定値は `data` です。 |
-| `SEED_DEMO=0` | 新しいデータベースをサンプルなしで作成します。 |
-| `OLLAMA_MODEL` | インストール済みのローカルモデル名を指定すると回答の下書き機能が有効になります。 |
+| `PORT` | Change the local port from `4173`. |
+| `DATA_DIR` | Choose a different directory for the database. |
+| `SEED_DEMO=0` | Start a new database without examples. Existing databases stay unchanged. |
+| `OLLAMA_MODEL` | Enable optional drafts with an installed local model. |
 
-例えば、macOS や Linux でサンプルと分けて空のボードを使うには、サーバーを停止して `DATA_DIR=data/work SEED_DEMO=0 npm run dev` を実行します。
+To start with a separate empty database on macOS or Linux, stop the server and run `DATA_DIR=data/work SEED_DEMO=0 npm run dev`.
 
-## 任意の連携
+### Optional integrations
 
-- **GitHub**　案件の「GitHub」タブで公開リポジトリの Issue と PR を検索し、判断の根拠にできます。検索時にリポジトリ名と検索語を GitHub に送ります。検索語にはタグが入る場合があります。送信前に機密情報がないか確認してください。
-- **Ollama**　「AIで下書き」を押したときに、件名、判断結果、社内の判断理由、選択した参考資料名を端末内の [Ollama Chat API](https://docs.ollama.com/api/chat)（`127.0.0.1:11434`）に渡します。ローカルモデルを用意し、Ollama 側のクラウド機能を無効にしてから利用してください。下書きに誤った条件や社内情報が含まれていないか、確定前に確認してください。
+**GitHub** searches public issues and pull requests on demand. Only the repository name and search term are included in the query. Review the keyword before searching, especially when it comes from a tag. Select **Use as evidence** to attach a result to a decision.
 
-## 開発と貢献
+**Draft with Ollama** sends the question, selected decision, internal rationale and optional reference title to the [local chat endpoint](https://docs.ollama.com/api/chat) at `127.0.0.1:11434`. Use a local model with cloud features disabled. Review drafts for accuracy and confidential information.
 
-`npm test` でテストを実行できます。`npm run build` で型チェックとビルドを行い、`npm start` でビルド済みのアプリを起動できます。
+## Contribute
 
-[不具合報告・機能提案](https://github.com/Kimurist2024/ScopeRelay/issues/new/choose) は日本語と英語の両方を歓迎します。公開する例や画面には架空のデータを使ってください。
+Start with the [contributor guide](CONTRIBUTING.md) for a code map, focused test commands and a walkthrough. The [HTTP API guide](docs/api.md) covers responses and errors. [Report a bug or propose a change](https://github.com/Kimurist2024/ScopeRelay/issues/new/choose) using fictional data.
+
+ScopeRelay is licensed under [Apache-2.0](LICENSE). The bundled Inter font uses the [SIL Open Font License](public/inter-license.txt).
