@@ -25,7 +25,7 @@ export interface HistoryEntry {
   reopenReason?: string // Share separately from the prior decision in comment.
   at: string // ISO timestamp
   actor: string
-  action: string // Japanese description
+  action: string // Event shown in the timeline
   comment: string
 }
 
@@ -40,11 +40,11 @@ export interface Ticket extends RequestInput {
   version: number
 }
 
-export type Change = { version: number } & (
+export type Change = { version: number } & Update
+export type Update =
   | { type: 'review' }
   | { type: 'ask'; comment: string }
   | { type: 'answer'; comment: string }
   | { type: 'decide'; decision: Decision }
   | { type: 'reopen'; comment: string }
   | { type: 'edit'; input: RequestInput }
-)

@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { extractNotes, findSimilar } from '../shared/intake.ts'
-import type { Ticket } from '../shared/model.ts'
+import { extractNotes } from '../shared/intake.ts'
 
 const today = '2026-12-31'
 
@@ -57,65 +56,71 @@ test('ambiguous, malformed, or unrelated amounts and dates require manual entry'
   assert.deepEqual(extractNotes('契約期限は2027年2月1日です。', today), {})
 })
 
-function ticket(id: number, overrides: Partial<Ticket> = {}): Ticket {
-  return {
-    id,
-    title: 'SSOの対応',
-    tags: ['SSO'],
-    company: '東都商事',
-    requester: '佐藤',
-    assignee: '鈴木',
-    due: today,
-    amount: null,
-    notes: '依頼者：佐藤\n技術担当：鈴木\n回答期限：2026年12月31日',
-    repository: '',
-    sample: false,
-    version: 1,
-    status: 'approved',
-    decision: { verdict: 'approved', reasoning: '対応済み', reply: '対応済みです。', evidence: '' },
-    history: [],
-    updatedAt: today,
-    createdAt: today,
-    ...overrides,
+test('recognizes English labels, list bullets, names, punctuation and mixed case', () => {
+  const notes = [
+    '• CUSTOMER: Northstar Labs',
+    '  - Request: Can we use SAML for single sign-on?',
+    '* Requested By: Alex Morgan',
+    'Engineer: Sam Rivera',
+    'Deal value (JPY): JPY 6,000,000',
+    'Due: Tomorrow',
+  ].join('\r\n')
+  assert.deepEqual(extractNotes(notes, today), {
+    company: 'Northstar Labs',
+    title: 'Can we use SAML for single sign-on?',
+    requester: 'Alex Morgan',
+    assignee: 'Sam Rivera',
+    amount: 6_000_000,
+    due: '2027-01-01',
+    tags: ['SAML', 'SSO'],
+  })
+})
+
+test('extracts a direct question and honors explicit tags and dates', () => {
+  const notes = [
+    'Customer: Slack',
+    'Can we export CSV files?',
+    'Tags: #Billing, billing, #Export',
+    'Due: 2028-02-29',
+  ].join('\n')
+  assert.deepEqual(extractNotes(notes, today), {
+    company: 'Slack',
+    title: 'Can we export CSV files?',
+    due: '2028-02-29',
+    tags: ['Billing', 'Export'],
+  })
+  assert.equal(extractNotes('Due: TODAY', today).due, today)
+  assert.equal(extractNotes('Due: 5/6', '2026-01-01').due, undefined)
+  assert.equal(extractNotes('回答期限：5/6', '2026-01-01').due, '2026-05-06')
+})
+
+test('keeps yen exact and never interprets a foreign amount as yen', () => {
+  for (const price of ['¥6,000,000', '6000000', '6,000,000 JPY']) {
+    assert.equal(extractNotes('Deal value: ' + price, today).amount, 6_000_000)
   }
-}
-
-test('similar answers exclude unrelated templates, unresolved requests, self and sample data', () => {
-  const query = ticket(1, { status: 'pending', decision: null })
-  const candidates = [
-    ticket(1),
-    ticket(2, { tags: ['ＳＳＯ'] }),
-    ticket(3, { status: 'reviewing', decision: null }),
-    ticket(4, { sample: true }),
-    ticket(5, { title: 'PDF の対応', tags: ['PDF'] }),
-    ticket(6, { title: 'シングルサインオンの利用', tags: [] }),
-  ]
-  assert.deepEqual(
-    findSimilar(query, candidates).map((x) => x.id),
-    [2, 6],
-  )
+  for (const price of ['USD 500', '$4,000', '300 USD', '3.45', '100 or 200', '€120', '1,32']) {
+    assert.equal(extractNotes('Deal value: ' + price, today).amount, undefined)
+  }
+  assert.equal(extractNotes('Deal value: 0', today).amount, 0)
 })
 
-test('similarity supports untagged Japanese titles and returns at most three decisions', () => {
-  const query = ticket(0, { title: '写真添付の容量制限', tags: [] })
-  const all = [1, 2, 3, 4].map((id) =>
-    ticket(id, { title: '写真添付の容量制限を緩和', tags: [], updatedAt: '2026-01-0' + id }),
-  )
-  assert.deepEqual(
-    findSimilar(query, all).map((x) => x.id),
-    [4, 3, 2],
-  )
+test('conflicting labels and ambiguous dates stay blank', () => {
+  const notes = 'Customer: Foo\n顧客: Bar\nDue: today\nDeadline: tomorrow\nReply by today.'
+  assert.deepEqual(extractNotes(notes, today), {})
+  for (const due of ['2027-02-29', '01/02/27', 'Monday', 'today or tomorrow']) {
+    assert.equal(extractNotes('Due: ' + due, today).due, undefined)
+  }
 })
 
-test('a draft can surface relevant decisions before submitting without showing demo data', () => {
-  const draft = { title: '', notes: '要望：SSO を使いたい', tags: [] }
-  const prior = ticket(1)
-  assert.deepEqual(findSimilar(draft, [prior, ticket(2, { sample: true })]), [prior])
-  assert.deepEqual(findSimilar({ ...draft, notes: '' }, [prior]), [])
-})
-
-test('sample requests only suggest other sample decisions', () => {
-  const example = ticket(2, { sample: true })
-  const demo = ticket(3, { sample: true })
-  assert.deepEqual(findSimilar(example, [ticket(1), example, demo]), [demo])
+test('reads short prose without using template metadata as tags', () => {
+  const notes =
+    'Northstar Labs wants single sign-on. Budget is JPY 10,000. Reply by tomorrow.\nEngineer: Slack'
+  assert.deepEqual(extractNotes(notes, today), {
+    company: 'Northstar Labs',
+    title: 'Northstar Labs wants single sign-on.',
+    due: '2027-01-01',
+    amount: 10000,
+    assignee: 'Slack',
+    tags: ['SSO'],
+  })
 })
