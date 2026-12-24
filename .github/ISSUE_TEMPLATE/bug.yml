@@ -1,0 +1,27 @@
+name: Bug report
+description: Report unexpected behavior in ScopeRelay.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English and Japanese are welcome. Use fictional examples and remove private data from screenshots and logs.
+        日本語でもどうぞ。架空の事例を使い、画像やログから機密情報を取り除いてください。
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Which actions triggered the problem?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include any relevant versions of ScopeRelay, Node.js, your browser and your OS.

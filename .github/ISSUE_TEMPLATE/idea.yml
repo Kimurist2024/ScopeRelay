@@ -1,0 +1,20 @@
+name: Feature idea
+description: Suggest a way to make technical decisions easier.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English and Japanese are welcome. Use fictional examples and leave out private data.
+        日本語でもどうぞ。機密情報を含まない架空の事例をお使いください。
+  - type: textarea
+    id: problem
+    attributes:
+      label: What slows you down?
+      description: Describe who needs an answer and where the decision gets stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+      description: Share a proposed change or a workaround you use today.
