@@ -1,0 +1,73 @@
+.status {
+  gap: 6px;
+  white-space: nowrap;
+}
+.status svg {
+  stroke-width: 2.1;
+  color: var(--quiet);
+  width: 15px;
+  height: 15px;
+}
+.status.reviewing svg {
+  color: #ce890a;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent 50%, #edab2a 50%);
+  background-clip: content-box;
+  clip-path: circle(46% at 50% 50%);
+}
+.status.needs_info svg {
+  color: #9057cd;
+}
+.status.approved svg {
+  color: #1c916f;
+}
+.status.conditional svg {
+  color: #bc7a09;
+}
+.status.declined svg,
+.urgent {
+  color: var(--danger);
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  padding: 0 3px;
+  font-size: 9px;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  box-shadow: inset 0 0 0 1px #00000008;
+}
+.mint {
+  background: #d4efe7;
+  color: #28614f;
+}
+.violet {
+  background: #e4dffe;
+  color: #5d42a2;
+}
+.blue {
+  background: #dbeafe;
+  color: #36649b;
+}
+.amber {
+  background: #f9e4cc;
+  color: #8b5528;
+}
+.pink {
+  background: #fae0e8;
+  color: #954e66;
+}
+.company {
+  min-width: 0;
+  gap: 7px;
+}
+.company span,
+.sidebar b,
+.bar h1 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

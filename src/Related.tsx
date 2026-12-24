@@ -1,58 +1,84 @@
-import { ArrowUpRight, BookOpen, ChevronDown } from 'lucide-react'
-import { findSimilar, type SimilarityQuery } from '../shared/intake'
+import { useEffect, useState } from 'react'
+import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import type { Ticket } from '../shared/model'
-import { timestamp } from '../shared/dates'
+import { findSimilar, type SimilarityQuery } from '../shared/intake'
+import { shortDate } from '../shared/dates'
 import { Badge } from './common'
 
-export function Related({
-  item,
-  all,
-  reuse,
-}: {
-  item: SimilarityQuery
-  all: Ticket[]
-  reuse?: (text: string) => void
-}) {
+type SuggestionProps = { title: string; notes: string; tags: string; all: Ticket[] }
+
+export function Suggestions({ title, notes, tags, all }: SuggestionProps) {
+  const [query, setQuery] = useState<SimilarityQuery>()
+  useEffect(() => {
+    const timer = setTimeout(
+      () =>
+        setQuery({
+          title,
+          notes,
+          tags: tags
+            .split(/[,、，]/)
+            .map((t) => t.trim())
+            .filter(Boolean),
+        }),
+      250,
+    )
+    return () => clearTimeout(timer)
+  }, [title, notes, tags])
+  return query ? <Related item={query} all={all} /> : null
+}
+
+type Props = { item: SimilarityQuery; all: Ticket[]; reuse?: (reply: string) => void }
+
+export function Related({ item, all, reuse }: Props) {
   const matches = findSimilar(item, all)
   if (!matches.length) return null
   return (
-    <div className="related">
+    <section>
       <h3>
-        <BookOpen />
-        {item.id ? '類似の判断' : '依頼前に確認できる過去の判断'}
-        <span className="count">{matches.length}</span>
+        Related decisions <span className="count">{matches.length}</span>
       </h3>
       <div className="matches">
         {matches.map((match) => (
-          <details key={match.id}>
-            <summary>
-              <Badge status={match.status} />
-              <span>{match.title}</span>
-              <ChevronDown />
-            </summary>
-            <div className="match-body">
-              <div className="hint">
-                {match.company} · {timestamp(match.updatedAt)} · {match.assignee}
-              </div>
-              <p className="pre">{match.decision!.reasoning}</p>
-              <blockquote className="pre">{match.decision!.reply}</blockquote>
-              {item.id && (
-                <div className="between wrap">
-                  <a className="text-btn" href={'#ticket/' + match.id}>
-                    判断の詳細
-                    <ArrowUpRight />
-                  </a>
-                  {reuse && (
-                    <button className="text-btn" onClick={() => reuse(match.decision!.reply)}>
-                      回答を引用して判断
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-          </details>
+          <Match key={match.id} ticket={match} preview={!item.id} reuse={reuse} />
         ))}
       </div>
-    </div>
+    </section>
+  )
+}
+
+type MatchProps = { ticket: Ticket; preview: boolean; reuse?: Props['reuse'] }
+
+function Match({ ticket, preview, reuse }: MatchProps) {
+  const { decision } = ticket
+  if (!decision) return null
+  return (
+    <details>
+      <summary>
+        <div>
+          <strong>{ticket.title}</strong>
+          <small>
+            {ticket.company} · {shortDate(ticket.updatedAt)}
+          </small>
+        </div>
+        <Badge status={ticket.status} />
+        <ChevronDown />
+      </summary>
+      <div className="match-body">
+        <p className="pre">{decision.reasoning}</p>
+        <blockquote className="pre">{decision.reply}</blockquote>
+        {!preview && (
+          <div className="between">
+            <a href={'#ticket/' + ticket.id}>
+              View decision <ArrowUpRight />
+            </a>
+            {reuse && (
+              <button className="secondary" onClick={() => reuse(decision.reply)}>
+                Use reply
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </details>
   )
 }

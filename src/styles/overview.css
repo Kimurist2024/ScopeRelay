@@ -1,0 +1,114 @@
+.matches {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.matches details + details {
+  border-top: 1px solid var(--line);
+}
+.matches summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 15px;
+  font-size: 13px;
+}
+.matches summary::-webkit-details-marker {
+  display: none;
+}
+.matches summary:hover {
+  background: var(--wash);
+}
+.matches summary strong {
+  display: block;
+  font-weight: 550;
+}
+.matches summary small {
+  display: block;
+  margin-top: 3px;
+}
+.matches .status {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+}
+.matches summary > svg {
+  color: var(--muted);
+}
+.matches details[open] summary > svg {
+  transform: rotate(180deg);
+}
+.match-body {
+  display: grid;
+  gap: 10px;
+  padding: 0 15px 15px;
+  font-size: 13px;
+}
+blockquote {
+  padding: 10px 14px;
+  border-left: 2px solid var(--edge);
+  color: var(--muted);
+  line-height: 1.6;
+}
+.activity {
+  list-style: none;
+  margin-top: 22px;
+}
+.activity li {
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 22px;
+}
+.activity time {
+  margin-left: 10px;
+  font-size: 12px;
+}
+.activity strong {
+  color: var(--ink);
+}
+.activity p {
+  margin-top: 6px;
+}
+.github form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.github p {
+  margin-top: 16px;
+}
+.github p.error {
+  color: var(--danger);
+}
+.hit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.hit a {
+  color: var(--ink);
+}
+.hit small {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.hit button {
+  margin-left: auto;
+}
+@media (max-width: 1200px) {
+  .github form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .github button {
+    justify-self: start;
+  }
+}

@@ -1,0 +1,129 @@
+.workspace {
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: clamp(324px, 26.8vw, 425px) minmax(0, 1fr);
+  min-width: 0;
+}
+.sidebar {
+  background: #f8f9fb;
+  width: clamp(206px, 16.3vw, 256px);
+  flex-shrink: 0;
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  padding: 0 12px 14px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: var(--bar);
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 660;
+  letter-spacing: -0.035em;
+  padding: 0 3px 0 8px;
+}
+.brand .icon {
+  margin-left: auto;
+}
+.compose {
+  margin: 9px 3px 22px;
+  justify-content: flex-start;
+  height: 34px;
+  flex-shrink: 0;
+}
+.sidebar nav {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 24px;
+}
+.sidebar nav:last-child {
+  margin-top: auto;
+  padding-bottom: 0;
+}
+.sidebar h2 {
+  font-size: 12px;
+  color: var(--quiet);
+  padding: 4px 10px 6px;
+  letter-spacing: -0.01em;
+  font-weight: 500;
+}
+.sidebar nav button {
+  height: 34px;
+  justify-content: flex-start;
+  padding: 0 10px;
+  gap: 10px;
+  min-width: 0;
+  color: #494e58;
+  font-weight: 475;
+  font-size: 13.5px;
+}
+.sidebar nav svg {
+  color: var(--muted);
+}
+.sidebar b {
+  font: inherit;
+}
+.sidebar nav button:hover {
+  background: #eff0f3;
+}
+.sidebar nav button[aria-pressed='true'] {
+  background: #e8eaf0;
+  color: #1c1f26;
+  font-weight: 570;
+}
+.sidebar nav button[aria-pressed='true'] svg {
+  color: var(--blue);
+}
+.sidebar button span:last-child,
+.sidebar kbd {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+.sidebar .avatar {
+  margin-left: -2px;
+}
+.workspace.collapsed .sidebar,
+.icon.expand,
+.mobile,
+.quick-add,
+.scrim {
+  display: none;
+}
+.collapsed .expand {
+  display: inline-flex;
+}
+@media (max-width: 1050px) {
+  .sidebar {
+    display: none;
+  }
+  .icon.expand {
+    display: inline-flex;
+  }
+  .workspace.drawer .sidebar {
+    display: flex;
+    position: fixed;
+    z-index: 5;
+    inset: 0 auto 0 0;
+    width: 248px;
+  }
+  .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    background: #17192235;
+    border-radius: 0;
+  }
+}

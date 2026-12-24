@@ -1,0 +1,33 @@
+.error {
+  font-size: 13px;
+  color: var(--danger);
+}
+.empty {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  color: var(--muted);
+  gap: 10px;
+  padding: 40px 20px;
+  text-align: center;
+  font-size: 13px;
+}
+.toast {
+  position: fixed;
+  z-index: 6;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #282b31;
+  color: white;
+  box-shadow: 0 3px 12px #20263625;
+  border-radius: 8px;
+  padding: 10px 16px;
+  font-size: 13px;
+  max-width: 90%;
+  width: max-content;
+}
+.toast button {
+  color: white;
+  text-decoration: underline;
+}

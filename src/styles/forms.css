@@ -1,0 +1,97 @@
+.fields label,
+fieldset legend,
+.github label {
+  font-weight: 540;
+  font-size: 13px;
+  min-width: 0;
+}
+fieldset legend {
+  margin-bottom: 6px;
+}
+.fields label,
+.github label,
+.note-entry {
+  display: grid;
+  gap: 6px;
+}
+input:not([type='radio'], [type='search']),
+textarea {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  padding: 7px 10px;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  background: white;
+  min-height: 35px;
+}
+textarea {
+  resize: vertical;
+  scroll-margin-block: 80px;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #888f9c;
+}
+.choices {
+  display: flex;
+  gap: 9px;
+}
+.choices label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  font-weight: 470;
+  padding: 9px 0;
+  cursor: pointer;
+}
+.choices label:has(input:checked) {
+  border-color: var(--blue);
+  background: var(--selected);
+}
+.choices label:has(input:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.choices input {
+  position: absolute;
+  opacity: 0;
+  height: 1px;
+  width: 1px;
+}
+.note-entry .between {
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.note-entry .between button {
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .dialog-header,
+  .dialog-footer {
+    padding: 12px 15px;
+  }
+  .fields {
+    padding: 15px;
+    gap: 13px;
+  }
+  .pair {
+    gap: 12px;
+  }
+  .choices {
+    gap: 4px;
+  }
+  .choices label {
+    font-size: 12px;
+  }
+  .choices .status {
+    gap: 4px;
+  }
+}
